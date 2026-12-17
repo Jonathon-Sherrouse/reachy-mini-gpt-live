@@ -28,7 +28,7 @@ stock app's. It installs beside the stock app so the two can be compared on the 
 | Turn-taking | Server voice detection plus local barge-in | GPT-Live decides when to speak; local speech detection ducks playback and drops queued speech once the model yields |
 | Voices | Qwen3-TTS speakers | GPT-Live built-in voices; bundled personalities' Hugging Face voices map to similar ones |
 | Package, app name | `reachy_mini_conversation_app` | `reachy_mini_gpt_live` |
-| Settings and memory | `~/.config/reachy_mini/conversation_app` | `~/.config/reachy_mini/gpt_live` (separate memory and personalities) |
+| Settings and memory | `~/.config/reachy_mini/conversation_app` | `~/.config/reachy_mini/gpt_live`, but long-term memory is shared with the stock app (`GPT_LIVE_SHARED_MEMORY=false` separates it); personalities and settings stay separate |
 | Idle sleep | After a day | After 10 minutes, because an open Live session bills by the minute |
 
 Changing the voice, personality or memory restarts the Live session: GPT-Live fixes the voice and instructions when a
@@ -161,7 +161,7 @@ Copy `.env.example` to `.env` when you want to point Hugging Face at your own lo
 | `HF_REALTIME_WS_URL` | Direct websocket endpoint for your own Hugging Face backend. Accepts either a base URL like `ws://127.0.0.1:8765/v1` or the full websocket URL `ws://127.0.0.1:8765/v1/realtime`. Used when `HF_REALTIME_CONNECTION_MODE=local`. |
 | `HF_TOKEN` | Optional token for Hugging Face access. Local endpoints receive only this explicitly configured token. |
 | `REACHY_MINI_APP_TIMEOUT_MINUTES` | Minutes of inactivity before Reachy goes to sleep and the app stops. Defaults to `1440` (one day); set to `0` to disable. |
-| `REACHY_MINI_INSTANCE_PATH` | Directory for this instance's data: long-term memory, user personalities and settings. Defaults to `conversation_app` beside the daemon's own config (`~/.config/reachy_mini` on Linux). Data written by an older version inside the installed package is copied over once. |
+| `REACHY_MINI_INSTANCE_PATH` | Directory for this instance's data: long-term memory, user personalities and settings. Defaults to `gpt_live` beside the daemon's own config (`~/.config/reachy_mini` on Linux). In that default directory, memory lives in the stock app's `conversation_app/memory.v1.json` unless `GPT_LIVE_SHARED_MEMORY=false`; a custom path keeps its own memory. Data written by an older version inside the installed package is copied over once. |
 | `REACHY_MINI_MEMORY_ENABLED` | Long-term memory. When `false`, remembered facts stay on disk but are not injected into the prompt, and the `remember` / `forget` tools decline. Defaults to `true`. |
 | `REACHY_MINI_CAMERA_ENABLED` | Camera tool. `--no-camera` forces it off regardless. Defaults to `true`. |
 

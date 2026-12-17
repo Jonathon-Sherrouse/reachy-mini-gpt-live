@@ -137,6 +137,9 @@ REALTIME_TRANSCRIPTION_LANGUAGE_ENV = "REALTIME_TRANSCRIPTION_LANGUAGE"
 MEMORY_ENABLED_ENV = "REACHY_MINI_MEMORY_ENABLED"
 CAMERA_ENABLED_ENV = "REACHY_MINI_CAMERA_ENABLED"
 INSTANCE_PATH_ENV = "REACHY_MINI_INSTANCE_PATH"
+SHARED_MEMORY_ENV = "GPT_LIVE_SHARED_MEMORY"
+# The stock conversation app's instance dir, beside this fork's own.
+STOCK_INSTANCE_DIRNAME = "conversation_app"
 HF_LOCAL_CONNECTION_MODE = "local"
 HF_DEPLOYED_CONNECTION_MODE = "deployed"
 HF_REALTIME_SESSION_PROXY_URL = "https://pollen-robotics-reachy-mini-realtime-url.hf.space/session"
@@ -430,6 +433,7 @@ class Config:
     GPT_LIVE_MODEL = os.getenv("GPT_LIVE_MODEL") or GPT_LIVE_DEFAULT_MODEL
     GPT_LIVE_BACKEND_MODEL = os.getenv("GPT_LIVE_BACKEND_MODEL") or GPT_LIVE_DEFAULT_BACKEND_MODEL
     GPT_LIVE_MUTE_WHILE_SPEAKING = _env_flag("GPT_LIVE_MUTE_WHILE_SPEAKING", default=False)
+    GPT_LIVE_SHARED_MEMORY = _env_flag(SHARED_MEMORY_ENV, default=True)
 
     logger.debug(
         "HF mode: %s, HF session URL set: %s, HF direct URL set: %s",
@@ -547,6 +551,7 @@ def refresh_runtime_config_from_env() -> None:
     config.GPT_LIVE_MODEL = os.getenv("GPT_LIVE_MODEL") or GPT_LIVE_DEFAULT_MODEL
     config.GPT_LIVE_BACKEND_MODEL = os.getenv("GPT_LIVE_BACKEND_MODEL") or GPT_LIVE_DEFAULT_BACKEND_MODEL
     config.GPT_LIVE_MUTE_WHILE_SPEAKING = _env_flag("GPT_LIVE_MUTE_WHILE_SPEAKING", default=False)
+    config.GPT_LIVE_SHARED_MEMORY = _env_flag(SHARED_MEMORY_ENV, default=True)
     config.REACHY_MINI_CUSTOM_PROFILE = LOCKED_PROFILE or os.getenv("REACHY_MINI_CUSTOM_PROFILE")
     config.MEMORY_ENABLED = _env_flag(MEMORY_ENABLED_ENV, default=True)
     config.CAMERA_ENABLED = _env_flag(CAMERA_ENABLED_ENV, default=True)
@@ -594,6 +599,11 @@ def _migrate_instance_data(legacy: Path, target: Path) -> None:
     marker.touch()
 
 
+def default_instance_path() -> Path:
+    """Return this fork's default instance dir, ``~/.config/reachy_mini/gpt_live``."""
+    return Path(user_config_dir("reachy_mini")) / "gpt_live"
+
+
 def resolve_instance_path(legacy: Path) -> Path:
     """Return the writable directory holding memory, profiles and settings.
 
@@ -604,7 +614,7 @@ def resolve_instance_path(legacy: Path) -> Path:
     falls back: a bad path must not stop the robot from talking.
     """
     override = os.getenv(INSTANCE_PATH_ENV)
-    target = Path(override).expanduser() if override else Path(user_config_dir("reachy_mini")) / "gpt_live"
+    target = Path(override).expanduser() if override else default_instance_path()
     try:
         target.mkdir(parents=True, exist_ok=True)
         _migrate_instance_data(legacy, target)

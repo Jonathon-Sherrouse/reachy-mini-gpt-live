@@ -10,7 +10,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from collections.abc import Mapping
 
-from reachy_mini_gpt_live.config import config
+from reachy_mini_gpt_live.config import STOCK_INSTANCE_DIRNAME, config, default_instance_path
 
 
 logger = logging.getLogger(__name__)
@@ -49,9 +49,18 @@ class ForgetMemoryResult:
 
 
 def memory_path_for_instance(instance_path: str | Path | None = None) -> Path:
-    """Return the memory JSON path for this app instance."""
+    """Return the memory JSON path for this app instance.
+
+    In the default instance dir the fork shares the stock conversation app's
+    memory file, so both apps remember the same things. Only one app runs at a
+    time and writes replace the file atomically. ``GPT_LIVE_SHARED_MEMORY=false``
+    keeps a separate memory, as does any custom instance path.
+    """
     if instance_path is not None:
-        return Path(instance_path).expanduser() / MEMORY_FILENAME
+        instance = Path(instance_path).expanduser()
+        if config.GPT_LIVE_SHARED_MEMORY and instance == default_instance_path():
+            return instance.parent / STOCK_INSTANCE_DIRNAME / MEMORY_FILENAME
+        return instance / MEMORY_FILENAME
 
     data_home = os.getenv("XDG_DATA_HOME")
     data_root = Path(data_home).expanduser() if data_home else Path.home() / ".local" / "share"

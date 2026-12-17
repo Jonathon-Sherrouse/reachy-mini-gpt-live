@@ -103,3 +103,37 @@ def test_prompt_includes_memory_fragment(tmp_path: Path, monkeypatch: pytest.Mon
     assert instructions.startswith("Things you remember about the user")
     assert "- Prefers concise answers" in instructions
     assert "## IDENTITY" in instructions
+
+
+def test_default_instance_shares_the_stock_apps_memory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The fork's default instance reads and writes the stock app's memory file."""
+    import reachy_mini_gpt_live.memory as memory_mod
+
+    instance = tmp_path / "reachy_mini" / "gpt_live"
+    stock_memory = tmp_path / "reachy_mini" / "conversation_app" / "memory.v1.json"
+    monkeypatch.setattr(memory_mod, "default_instance_path", lambda: instance)
+    monkeypatch.setattr(config, "GPT_LIVE_SHARED_MEMORY", True)
+
+    assert memory_path_for_instance(instance) == stock_memory
+    add_memory_fact(instance, "Likes robots")
+    assert [fact.text for fact in list_memory_facts(stock_memory.parent)] == ["Likes robots"]
+    assert not (instance / "memory.v1.json").exists()
+
+    # A custom instance path keeps its own memory.
+    assert memory_path_for_instance(tmp_path / "custom") == tmp_path / "custom" / "memory.v1.json"
+
+
+def test_shared_memory_can_be_turned_off(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """GPT_LIVE_SHARED_MEMORY=false keeps the fork's memory in its own instance dir."""
+    import reachy_mini_gpt_live.config as config_mod
+    import reachy_mini_gpt_live.memory as memory_mod
+
+    instance = tmp_path / "reachy_mini" / "gpt_live"
+    monkeypatch.setattr(memory_mod, "default_instance_path", lambda: instance)
+    monkeypatch.setenv("GPT_LIVE_SHARED_MEMORY", "false")
+    monkeypatch.setattr(
+        config, "GPT_LIVE_SHARED_MEMORY", config_mod._env_flag(config_mod.SHARED_MEMORY_ENV, default=True)
+    )
+
+    assert config.GPT_LIVE_SHARED_MEMORY is False
+    assert memory_path_for_instance(instance) == instance / "memory.v1.json"
