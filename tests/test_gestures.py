@@ -16,10 +16,10 @@ import numpy as np
 import pytest
 from huggingface_hub.errors import LocalEntryNotFoundError
 
-import reachy_mini_conversation_app.gestures as gestures_mod
-import reachy_mini_conversation_app.dance_emotion_moves as dance_emotion_moves_mod
-from reachy_mini_conversation_app.config import config
-from reachy_mini_conversation_app.gestures import GestureLibrary
+import reachy_mini_gpt_live.gestures as gestures_mod
+import reachy_mini_gpt_live.dance_emotion_moves as dance_emotion_moves_mod
+from reachy_mini_gpt_live.config import config
+from reachy_mini_gpt_live.gestures import GestureLibrary
 
 
 _DIMENSIONS = 64
@@ -369,7 +369,7 @@ _APP_STOPPED_MID_DOWNLOAD = textwrap.dedent(
     import sys, time, threading
     from pathlib import Path
     import filelock
-    import reachy_mini_conversation_app.gestures as gestures
+    import reachy_mini_gpt_live.gestures as gestures
 
     gestures.user_cache_dir = lambda *_args, **_kwargs: sys.argv[1]
 

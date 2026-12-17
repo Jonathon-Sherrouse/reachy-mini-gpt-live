@@ -8,10 +8,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from reachy_mini.apps.jsonrpc_server import JsonRpcServer
-from reachy_mini_conversation_app.config import config
-from reachy_mini_conversation_app.vision_routes import register_vision_methods
-from reachy_mini_conversation_app.language_routes import register_language_methods
-from reachy_mini_conversation_app.tools.core_tools import ToolDependencies
+from reachy_mini_gpt_live.config import config
+from reachy_mini_gpt_live.vision_routes import register_vision_methods
+from reachy_mini_gpt_live.language_routes import register_language_methods
+from reachy_mini_gpt_live.tools.core_tools import ToolDependencies
 
 
 def _rpc_call(client: TestClient, method: str, params: dict[str, object] | None = None) -> dict[str, Any]:

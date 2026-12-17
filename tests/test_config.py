@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from reachy_mini_conversation_app import config
+from reachy_mini_gpt_live import config
 
 
 @pytest.mark.parametrize(
@@ -43,7 +43,7 @@ def test_transcription_language_at_startup_and_reload(
         [
             sys.executable,
             "-c",
-            "from reachy_mini_conversation_app.config import config; "
+            "from reachy_mini_gpt_live.config import config; "
             f"assert config.REALTIME_TRANSCRIPTION_LANGUAGE == {expected_language!r}",
         ],
         check=True,

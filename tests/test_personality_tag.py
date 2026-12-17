@@ -7,7 +7,7 @@ tests use these same vectors: change both together.
 
 import pytest
 
-from reachy_mini_conversation_app.personality_tag import to_tag_token, from_tag_token
+from reachy_mini_gpt_live.personality_tag import to_tag_token, from_tag_token
 
 
 @pytest.mark.parametrize(

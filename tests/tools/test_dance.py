@@ -2,9 +2,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from reachy_mini_conversation_app.tools import dance as dance_module
-from reachy_mini_conversation_app.tools.dance import Dance, get_available_dances_and_descriptions
-from reachy_mini_conversation_app.tools.core_tools import ToolDependencies
+from reachy_mini_gpt_live.tools import dance as dance_module
+from reachy_mini_gpt_live.tools.dance import Dance, get_available_dances_and_descriptions
+from reachy_mini_gpt_live.tools.core_tools import ToolDependencies
 
 
 class _FakeDanceQueueMove:

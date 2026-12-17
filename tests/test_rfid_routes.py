@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from reachy_mini_conversation_app import rfid_routes
-from reachy_mini_conversation_app.personality_tag import to_tag_token
-from reachy_mini_conversation_app.nfc_daemon_client import NfcTagSnapshot, NfcDaemonClient
+from reachy_mini_gpt_live import rfid_routes
+from reachy_mini_gpt_live.personality_tag import to_tag_token
+from reachy_mini_gpt_live.nfc_daemon_client import NfcTagSnapshot, NfcDaemonClient
 
 
 @pytest.fixture
@@ -501,7 +501,7 @@ def test_a_write_outcome_is_a_code_whatever_the_wording(monkeypatch, response, e
 @pytest.mark.parametrize("code", ["DISABLED", "LOCKED", "BUSY"])
 def test_every_daemon_code_has_a_message(code):
     """Codes the daemon added for the NFC API reach a user as a sentence."""
-    from reachy_mini_conversation_app.nfc_daemon_client import describe_write_error
+    from reachy_mini_gpt_live.nfc_daemon_client import describe_write_error
 
     assert describe_write_error(code) != code
 

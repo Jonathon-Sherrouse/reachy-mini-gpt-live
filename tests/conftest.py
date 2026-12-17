@@ -30,7 +30,7 @@ os.environ["GESTURES_ENABLED"] = "false"
 @pytest.fixture(autouse=True)
 def _no_gesture_model_on_disk_or_network(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Keep every test away from the network and this machine's model caches; tests that need files fake them."""
-    import reachy_mini_conversation_app.gestures as gestures
+    import reachy_mini_gpt_live.gestures as gestures
 
     def refuse(*_args: object, **_kwargs: object) -> str:
         raise RuntimeError("tests must not download the gesture model")

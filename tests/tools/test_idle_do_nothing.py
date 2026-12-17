@@ -2,8 +2,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from reachy_mini_conversation_app.tools.core_tools import ToolDependencies
-from reachy_mini_conversation_app.tools.idle_do_nothing import IdleDoNothing
+from reachy_mini_gpt_live.tools.core_tools import ToolDependencies
+from reachy_mini_gpt_live.tools.idle_do_nothing import IdleDoNothing
 
 
 def _deps() -> ToolDependencies:

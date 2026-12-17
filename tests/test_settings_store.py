@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from reachy_mini_conversation_app.config import config, refresh_runtime_config_from_env
-from reachy_mini_conversation_app.settings_store import (
+from reachy_mini_gpt_live.config import config, refresh_runtime_config_from_env
+from reachy_mini_gpt_live.settings_store import (
     AppSettings,
     read_settings,
     update_settings,

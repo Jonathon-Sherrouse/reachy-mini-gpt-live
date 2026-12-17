@@ -27,7 +27,7 @@ def test_extract_pr_number(message: str, expected: int | None) -> None:
         ("README.md", True),
         ("docs/tools.md", True),
         ("docs/assets/logo.png", False),
-        ("src/reachy_mini_conversation_app/README.md", False),
+        ("src/reachy_mini_gpt_live/README.md", False),
     ],
 )
 def test_is_doc_file(filename: str, expected: bool) -> None:

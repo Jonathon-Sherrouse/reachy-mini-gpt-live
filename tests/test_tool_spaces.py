@@ -11,10 +11,10 @@ import httpx
 import pytest
 from huggingface_hub.errors import RepositoryNotFoundError
 
-import reachy_mini_conversation_app.config as config_mod
-from reachy_mini_conversation_app.main import main
-from reachy_mini_conversation_app.mcp_client import RemoteToolSpec, RemoteMcpToolClient
-from reachy_mini_conversation_app.tool_spaces import (
+import reachy_mini_gpt_live.config as config_mod
+from reachy_mini_gpt_live.main import main
+from reachy_mini_gpt_live.mcp_client import RemoteToolSpec, RemoteMcpToolClient
+from reachy_mini_gpt_live.tool_spaces import (
     ToolSpaceProfileUpdateError,
     remove_tool_space,
     install_tool_space,
@@ -23,8 +23,8 @@ from reachy_mini_conversation_app.tool_spaces import (
     read_installed_tool_spaces,
     migrate_bundled_tool_spaces,
 )
-from reachy_mini_conversation_app.profile_store import write_profile
-from reachy_mini_conversation_app.profile_toolsets import (
+from reachy_mini_gpt_live.profile_store import write_profile
+from reachy_mini_gpt_live.profile_toolsets import (
     read_profile_tool_names,
     read_profile_tool_override,
     write_profile_tool_override,
@@ -95,11 +95,11 @@ def test_tool_spaces_add_list_remove_round_trip(
     """The CLI should install, list, and remove a public Space tool source cleanly."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.HfApi.space_info",
+        "reachy_mini_gpt_live.tool_spaces.HfApi.space_info",
         lambda self, slug, **kwargs: _mock_public_space_info(slug),
     )
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.RemoteMcpToolClient.list_tool_specs",
+        "reachy_mini_gpt_live.tool_spaces.RemoteMcpToolClient.list_tool_specs",
         _mock_list_tool_specs,
     )
 
@@ -143,7 +143,7 @@ def test_tool_spaces_add_list_remove_round_trip(
     }
 
     resolve_tool_space = MagicMock(side_effect=AssertionError("list must use cached metadata"))
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_spaces.resolve_tool_space_sync", resolve_tool_space)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_spaces.resolve_tool_space_sync", resolve_tool_space)
     assert _run_cli(monkeypatch, ["reachy-mini-conversation-app", "tool-spaces", "list"]) == 0
     resolve_tool_space.assert_not_called()
 
@@ -158,12 +158,12 @@ def test_tool_spaces_add_installs_private_space_with_token(
     """A private Space resolves and installs when an HF token is available."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.HfApi.space_info",
+        "reachy_mini_gpt_live.tool_spaces.HfApi.space_info",
         lambda self, slug, **kwargs: _mock_private_space_info(slug),
     )
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_spaces.get_token", lambda: "hf_test_token")
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_spaces.get_token", lambda: "hf_test_token")
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.RemoteMcpToolClient.list_tool_specs",
+        "reachy_mini_gpt_live.tool_spaces.RemoteMcpToolClient.list_tool_specs",
         _mock_list_tool_specs,
     )
 
@@ -188,11 +188,11 @@ def test_resolve_tool_space_sends_auth_only_to_private_spaces(
 ) -> None:
     """Private Spaces use the configured/login token while public Spaces receive no credentials."""
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.HfApi.space_info",
+        "reachy_mini_gpt_live.tool_spaces.HfApi.space_info",
         lambda self, slug, **kwargs: _mock_private_space_info(slug) if private else _mock_public_space_info(slug),
     )
     monkeypatch.setattr(config_mod.config, "HF_TOKEN", configured_token)
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_spaces.get_token", lambda: login_token)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_spaces.get_token", lambda: login_token)
     authorization: str | None = None
 
     async def _capture_authorization(self: RemoteMcpToolClient) -> list[RemoteToolSpec]:
@@ -201,7 +201,7 @@ def test_resolve_tool_space_sends_auth_only_to_private_spaces(
         return await _mock_list_tool_specs(self)
 
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.RemoteMcpToolClient.list_tool_specs",
+        "reachy_mini_gpt_live.tool_spaces.RemoteMcpToolClient.list_tool_specs",
         _capture_authorization,
     )
 
@@ -223,9 +223,9 @@ def test_tool_spaces_add_private_space_without_token_hints_at_auth(
             "404 Client Error", response=httpx.Response(404, request=httpx.Request("GET", "https://hf.co"))
         )
 
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_spaces.HfApi.space_info", _raise_not_found)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_spaces.HfApi.space_info", _raise_not_found)
     monkeypatch.setattr(config_mod.config, "HF_TOKEN", None)
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_spaces.get_token", lambda: None)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_spaces.get_token", lambda: None)
 
     assert _run_cli(monkeypatch, ["app", "tool-spaces", "add", PRIVATE_SPACE_SLUG]) == 1
     assert "hf auth login" in capsys.readouterr().err
@@ -238,11 +238,11 @@ def test_tool_spaces_manifest_uses_instance_path_when_provided(
 ) -> None:
     """Managed instance paths should store the manifest beside other instance-local state."""
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.HfApi.space_info",
+        "reachy_mini_gpt_live.tool_spaces.HfApi.space_info",
         lambda self, slug, **kwargs: _mock_public_space_info(slug),
     )
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.RemoteMcpToolClient.list_tool_specs",
+        "reachy_mini_gpt_live.tool_spaces.RemoteMcpToolClient.list_tool_specs",
         _mock_list_tool_specs,
     )
 
@@ -314,11 +314,11 @@ def test_tool_spaces_add_rejects_alias_collision(
     """A second Space whose slug normalizes to the same alias must be rejected."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.HfApi.space_info",
+        "reachy_mini_gpt_live.tool_spaces.HfApi.space_info",
         lambda self, slug, **kwargs: _mock_public_space_info(slug),
     )
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.RemoteMcpToolClient.list_tool_specs",
+        "reachy_mini_gpt_live.tool_spaces.RemoteMcpToolClient.list_tool_specs",
         _mock_list_tool_specs,
     )
 
@@ -348,13 +348,13 @@ def _setup_profile(tmp_path: Path, profile: str, default_tools: list[str] | None
 
 def _mock_add(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("reachy_mini_conversation_app.profile_store.DEFAULT_PROFILES_DIRECTORY", tmp_path)
+    monkeypatch.setattr("reachy_mini_gpt_live.profile_store.DEFAULT_PROFILES_DIRECTORY", tmp_path)
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.HfApi.space_info",
+        "reachy_mini_gpt_live.tool_spaces.HfApi.space_info",
         lambda self, slug, **kwargs: _mock_public_space_info(slug),
     )
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.RemoteMcpToolClient.list_tool_specs",
+        "reachy_mini_gpt_live.tool_spaces.RemoteMcpToolClient.list_tool_specs",
         _mock_list_tool_specs,
     )
 
@@ -448,7 +448,7 @@ def test_tool_space_install_profile_failure_leaves_manifest_unchanged(
     instance_path = tmp_path / "instance"
     monkeypatch.setattr(config_mod.config, "PROFILES_DIRECTORY", tmp_path)
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.enable_profile_tools",
+        "reachy_mini_gpt_live.tool_spaces.enable_profile_tools",
         MagicMock(side_effect=OSError("profile store unavailable")),
     )
 
@@ -469,7 +469,7 @@ def test_tool_space_install_manifest_failure_rolls_back_profile(
     instance_path = tmp_path / "instance"
     monkeypatch.setattr(config_mod.config, "PROFILES_DIRECTORY", tmp_path)
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.write_installed_tool_spaces",
+        "reachy_mini_gpt_live.tool_spaces.write_installed_tool_spaces",
         MagicMock(side_effect=OSError("manifest store unavailable")),
     )
 
@@ -504,7 +504,7 @@ def test_tool_space_install_rollback_does_not_overwrite_concurrent_profile_save(
         write_profile_tool_override("guide", ["camera"], instance_path)
 
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.write_installed_tool_spaces",
+        "reachy_mini_gpt_live.tool_spaces.write_installed_tool_spaces",
         fail_manifest_write,
     )
     with ThreadPoolExecutor(max_workers=2) as executor:
@@ -536,7 +536,7 @@ def test_tool_space_remove_manifest_failure_rolls_back_profiles(
     monkeypatch.setattr(config_mod.config, "PROFILES_DIRECTORY", tmp_path)
     install_tool_space(SEARCH_SPACE_SLUG, instance_path, profile="guide")
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.write_installed_tool_spaces",
+        "reachy_mini_gpt_live.tool_spaces.write_installed_tool_spaces",
         MagicMock(side_effect=OSError("manifest store unavailable")),
     )
 
@@ -657,9 +657,9 @@ def test_install_tool_space_rejects_the_retired_time_space_without_discovery(
 ) -> None:
     """Installing the former time Space should direct users to get_time without contacting Hugging Face."""
     space_info = MagicMock(side_effect=AssertionError("Retired Spaces must not be discovered"))
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_spaces.HfApi", space_info)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_spaces.HfApi", space_info)
     _setup_profile(tmp_path / "profiles", "default", ["dance"])
-    monkeypatch.setattr("reachy_mini_conversation_app.profile_store.DEFAULT_PROFILES_DIRECTORY", tmp_path / "profiles")
+    monkeypatch.setattr("reachy_mini_gpt_live.profile_store.DEFAULT_PROFILES_DIRECTORY", tmp_path / "profiles")
 
     with pytest.raises(ValueError, match="built-in get_time tool"):
         install_tool_space(TIME_SPACE_SLUG, tmp_path, install_only=install_only)
@@ -680,7 +680,7 @@ def test_migrate_bundled_tool_spaces_enables_only_new_default_tools(
     profiles_root = tmp_path / "profiles"
     _setup_profile(profiles_root, "default", ["dance", "camera", *knowledge_tool_ids])
     monkeypatch.setattr(config_mod.config, "PROFILES_DIRECTORY", profiles_root)
-    monkeypatch.setattr("reachy_mini_conversation_app.profile_store.DEFAULT_PROFILES_DIRECTORY", profiles_root)
+    monkeypatch.setattr("reachy_mini_gpt_live.profile_store.DEFAULT_PROFILES_DIRECTORY", profiles_root)
     write_profile_tool_override("default", ["dance"], tmp_path)
     (tmp_path / "installed_tool_spaces.json").write_text(
         json.dumps({"version": 2, "spaces": []}),
@@ -700,7 +700,7 @@ def test_install_tool_space_refreshes_cached_metadata(
 ) -> None:
     """Re-adding an installed Space should replace its cached tool metadata."""
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.HfApi.space_info",
+        "reachy_mini_gpt_live.tool_spaces.HfApi.space_info",
         lambda self, slug, **kwargs: _mock_public_space_info(slug),
     )
     descriptions = ["First description", "Refreshed description"]
@@ -717,7 +717,7 @@ def test_install_tool_space_refreshes_cached_metadata(
         ]
 
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.RemoteMcpToolClient.list_tool_specs",
+        "reachy_mini_gpt_live.tool_spaces.RemoteMcpToolClient.list_tool_specs",
         _list_tool_specs,
     )
 
@@ -749,7 +749,7 @@ def test_tool_spaces_add_refresh_remove_custom_mcp_server(
         return await _mock_list_tool_specs(self)
 
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.RemoteMcpToolClient.list_tool_specs",
+        "reachy_mini_gpt_live.tool_spaces.RemoteMcpToolClient.list_tool_specs",
         _capture_authorization,
     )
 
@@ -793,7 +793,7 @@ def test_custom_mcp_server_never_receives_the_hugging_face_token(
 ) -> None:
     """The Hugging Face token is for Spaces; a server added by URL without a token gets no credentials."""
     monkeypatch.setattr(config_mod.config, "HF_TOKEN", "hf_test_token")
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_spaces.get_token", lambda: "hf_test_token")
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_spaces.get_token", lambda: "hf_test_token")
     authorizations: list[str | None] = []
 
     async def _capture_authorization(self: RemoteMcpToolClient) -> list[RemoteToolSpec]:
@@ -801,7 +801,7 @@ def test_custom_mcp_server_never_receives_the_hugging_face_token(
         return await _mock_list_tool_specs(self)
 
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.RemoteMcpToolClient.list_tool_specs",
+        "reachy_mini_gpt_live.tool_spaces.RemoteMcpToolClient.list_tool_specs",
         _capture_authorization,
     )
 

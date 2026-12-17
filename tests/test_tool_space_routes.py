@@ -14,8 +14,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from reachy_mini.apps.jsonrpc_server import JsonRpcServer
-from reachy_mini_conversation_app.config import DEFAULT_PROFILES_DIRECTORY, config
-from reachy_mini_conversation_app.tool_spaces import (
+from reachy_mini_gpt_live.config import DEFAULT_PROFILES_DIRECTORY, config
+from reachy_mini_gpt_live.tool_spaces import (
     InstalledToolSpace,
     InstalledToolSpaceTool,
     InstalledToolSpacesManifest,
@@ -23,14 +23,14 @@ from reachy_mini_conversation_app.tool_spaces import (
     read_installed_tool_spaces,
     write_installed_tool_spaces,
 )
-from reachy_mini_conversation_app.profile_store import write_profile
-from reachy_mini_conversation_app.profile_toolsets import (
+from reachy_mini_gpt_live.profile_store import write_profile
+from reachy_mini_gpt_live.profile_toolsets import (
     read_profile_tool_names,
     get_profile_toolsets_path,
     read_profile_tool_override,
 )
-from reachy_mini_conversation_app.tool_space_routes import register_tool_space_methods
-from reachy_mini_conversation_app.profile_tool_routes import register_profile_tool_methods
+from reachy_mini_gpt_live.tool_space_routes import register_tool_space_methods
+from reachy_mini_gpt_live.profile_tool_routes import register_profile_tool_methods
 
 
 SPACE_SLUG = "example/search-tool"
@@ -89,10 +89,10 @@ def _configure_profiles(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tupl
     write_installed_tool_spaces(instance_path, InstalledToolSpacesManifest(spaces=[]))
     monkeypatch.setattr(config, "INSTANCE_PATH", instance_path)
     monkeypatch.setattr(config, "PROFILES_DIRECTORY", profiles_root)
-    monkeypatch.setattr("reachy_mini_conversation_app.profile_store.DEFAULT_PROFILES_DIRECTORY", profiles_root)
+    monkeypatch.setattr("reachy_mini_gpt_live.profile_store.DEFAULT_PROFILES_DIRECTORY", profiles_root)
     monkeypatch.setattr(config, "REACHY_MINI_CUSTOM_PROFILE", None)
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_spaces.resolve_tool_space_sync",
+        "reachy_mini_gpt_live.tool_spaces.resolve_tool_space_sync",
         lambda slug: _resolved_space(),
     )
     return instance_path, profiles_root
@@ -136,7 +136,7 @@ def test_web_install_adds_global_inventory_without_enabling_a_profile(
     instance_path, profiles_root = _configure_profiles(tmp_path, monkeypatch)
     default_profile_text = (profiles_root / "default" / "profile.md").read_text(encoding="utf-8")
     initialize_tools = MagicMock()
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_settings.initialize_tools", initialize_tools)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_settings.initialize_tools", initialize_tools)
     restart_conversation = AsyncMock()
     client = _mount_rpc(instance_path, MagicMock(return_value=None), restart_conversation)
 
@@ -225,8 +225,8 @@ def test_reinstalled_time_space_is_hidden_and_reinstall_reports_its_replacement(
     )
     client = _mount_rpc(instance_path, MagicMock(return_value=None), AsyncMock())
     discovery = MagicMock(side_effect=AssertionError("Retired Spaces must not be discovered"))
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_spaces.HfApi", discovery)
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_spaces.resolve_tool_space_sync", resolve_tool_space_sync)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_spaces.HfApi", discovery)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_spaces.resolve_tool_space_sync", resolve_tool_space_sync)
 
     profile_tools = _rpc_call(client, "profile_tools.get", {"profile": "default"})["result"]
     assert profile_tools["enabled_tools"] == ["get_time"]
@@ -248,7 +248,7 @@ def test_profile_tools_save_and_reset_control_one_profile(
     instance_path, profiles_root = _configure_profiles(tmp_path, monkeypatch)
     guide_profile_text = (profiles_root / "guide" / "profile.md").read_text(encoding="utf-8")
     initialize_tools = MagicMock()
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_settings.initialize_tools", initialize_tools)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_settings.initialize_tools", initialize_tools)
     client = _mount_rpc(instance_path, MagicMock(return_value=None), AsyncMock())
     assert "result" in _rpc_call(client, "tool_spaces.add", {"slug": SPACE_SLUG})
 
@@ -285,7 +285,7 @@ def test_remove_tool_space_disables_its_tools_in_every_profile(
     """Removing a Space should clean its tool IDs from every profile selection."""
     instance_path, _ = _configure_profiles(tmp_path, monkeypatch)
     initialize_tools = MagicMock()
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_settings.initialize_tools", initialize_tools)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_settings.initialize_tools", initialize_tools)
     client = _mount_rpc(instance_path, MagicMock(return_value=None), AsyncMock())
     assert "result" in _rpc_call(client, "tool_spaces.add", {"slug": SPACE_SLUG})
     assert "result" in _rpc_call(
@@ -334,8 +334,8 @@ def test_locked_mode_exposes_inventory_but_rejects_tool_edits(
 ) -> None:
     """Locked variants should keep tool settings visible and make every mutation read-only."""
     instance_path, _ = _configure_profiles(tmp_path, monkeypatch)
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_space_routes.LOCKED_PROFILE", "default")
-    monkeypatch.setattr("reachy_mini_conversation_app.profile_tool_routes.LOCKED_PROFILE", "default")
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_space_routes.LOCKED_PROFILE", "default")
+    monkeypatch.setattr("reachy_mini_gpt_live.profile_tool_routes.LOCKED_PROFILE", "default")
     client = _mount_rpc(instance_path, MagicMock(return_value=None), AsyncMock())
 
     assert _rpc_call(client, "tool_spaces.list")["result"]["editable"] is False
@@ -357,7 +357,7 @@ def test_active_profile_tool_update_restarts_a_running_conversation(
 ) -> None:
     """Changing active profile tools should reconnect the running conversation."""
     instance_path, _ = _configure_profiles(tmp_path, monkeypatch)
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_settings.initialize_tools", MagicMock())
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_settings.initialize_tools", MagicMock())
     conversation_loop = asyncio.new_event_loop()
     loop_thread = threading.Thread(target=conversation_loop.run_forever)
     loop_thread.start()
@@ -407,7 +407,7 @@ def test_saved_tool_change_reports_success_when_runtime_reload_fails(
     """A persisted selection should not be reported as a failed save when live reload fails."""
     instance_path, _ = _configure_profiles(tmp_path, monkeypatch)
     monkeypatch.setattr(
-        "reachy_mini_conversation_app.tool_settings.initialize_tools",
+        "reachy_mini_gpt_live.tool_settings.initialize_tools",
         MagicMock(side_effect=RuntimeError("reload failed")),
     )
     client = _mount_rpc(instance_path, MagicMock(return_value=None), AsyncMock())
@@ -447,7 +447,7 @@ def test_web_install_accepts_custom_mcp_server_url(
             ],
         )
 
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_spaces.resolve_custom_server", _resolve_custom_server)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_spaces.resolve_custom_server", _resolve_custom_server)
     client = _mount_rpc(instance_path, MagicMock(return_value=None), AsyncMock())
 
     added = _rpc_call(client, "tool_spaces.add", {"slug": server_url})["result"]
@@ -483,7 +483,7 @@ def test_web_install_saves_a_custom_server_token_in_the_instance_env(
             allow_insecure_http=bool(settings["allow_insecure_http"]),
         )
 
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_spaces.resolve_custom_server", _resolve_custom_server)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_spaces.resolve_custom_server", _resolve_custom_server)
     client = _mount_rpc(instance_path, MagicMock(return_value=None), AsyncMock())
 
     added = _rpc_call(
@@ -531,7 +531,7 @@ def test_web_refresh_with_a_rejected_token_keeps_the_previous_one(
             allow_insecure_http=bool(settings["allow_insecure_http"]),
         )
 
-    monkeypatch.setattr("reachy_mini_conversation_app.tool_spaces.resolve_custom_server", _resolve_custom_server)
+    monkeypatch.setattr("reachy_mini_gpt_live.tool_spaces.resolve_custom_server", _resolve_custom_server)
     client = _mount_rpc(instance_path, MagicMock(return_value=None), AsyncMock())
     params = {"slug": server_url, "alias": "hass", "allow_insecure_http": True}
     _rpc_call(client, "tool_spaces.add", {**params, "token": "good-token"})

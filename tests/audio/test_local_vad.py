@@ -7,8 +7,8 @@ import httpx
 import numpy as np
 import pytest
 
-import reachy_mini_conversation_app.audio.local_vad as vad_mod
-from reachy_mini_conversation_app.audio.local_vad import SileroVAD
+import reachy_mini_gpt_live.audio.local_vad as vad_mod
+from reachy_mini_gpt_live.audio.local_vad import SileroVAD
 
 
 @pytest.fixture

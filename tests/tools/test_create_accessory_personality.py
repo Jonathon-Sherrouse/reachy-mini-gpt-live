@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-import reachy_mini_conversation_app.tools.create_accessory_personality as tool_mod
-from reachy_mini_conversation_app.config import config
-from reachy_mini_conversation_app.personality import save_user_personality
-from reachy_mini_conversation_app.profile_store import read_profile_from_directory
-from reachy_mini_conversation_app.personality_tag import to_tag_token
+import reachy_mini_gpt_live.tools.create_accessory_personality as tool_mod
+from reachy_mini_gpt_live.config import config
+from reachy_mini_gpt_live.personality import save_user_personality
+from reachy_mini_gpt_live.profile_store import read_profile_from_directory
+from reachy_mini_gpt_live.personality_tag import to_tag_token
 
 
 class _Client:

@@ -8,7 +8,7 @@ pytest.importorskip("mcp_types")
 
 from mcp_types import Tool, TextContent, CallToolResult, ListToolsResult
 
-from reachy_mini_conversation_app.mcp_client import (
+from reachy_mini_gpt_live.mcp_client import (
     RemoteToolSpec,
     RemoteMcpToolClient,
     RemoteMcpServerConfig,
@@ -73,7 +73,7 @@ def test_redact_mcp_url_drops_the_query_and_fragment(url: str, redacted: str) ->
 @pytest.mark.parametrize("debug", [False, True])
 def test_setup_logger_keeps_mcp_request_urls_out_of_the_log(monkeypatch: pytest.MonkeyPatch, debug: bool) -> None:
     """httpx2 logs each request URL at INFO, and the journal is readable on the LAN."""
-    from reachy_mini_conversation_app.utils import setup_logger
+    from reachy_mini_gpt_live.utils import setup_logger
 
     monkeypatch.setattr(logging, "basicConfig", lambda **_kwargs: None)
     setup_logger(debug)

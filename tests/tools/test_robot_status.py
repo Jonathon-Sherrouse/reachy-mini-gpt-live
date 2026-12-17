@@ -2,9 +2,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from reachy_mini_conversation_app.tools import robot_status as robot_status_module
-from reachy_mini_conversation_app.daemon_api import DaemonApiError
-from reachy_mini_conversation_app.tools.core_tools import ToolDependencies
+from reachy_mini_gpt_live.tools import robot_status as robot_status_module
+from reachy_mini_gpt_live.daemon_api import DaemonApiError
+from reachy_mini_gpt_live.tools.core_tools import ToolDependencies
 
 
 def _deps() -> ToolDependencies:

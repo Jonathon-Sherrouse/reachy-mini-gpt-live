@@ -8,8 +8,8 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from reachy_mini_conversation_app.tools import get_time as get_time_module
-from reachy_mini_conversation_app.tools.core_tools import ToolDependencies
+from reachy_mini_gpt_live.tools import get_time as get_time_module
+from reachy_mini_gpt_live.tools.core_tools import ToolDependencies
 
 
 _HTTP_CLIENT = httpx.AsyncClient

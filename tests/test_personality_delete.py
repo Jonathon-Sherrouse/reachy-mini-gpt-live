@@ -5,20 +5,20 @@ from unittest.mock import MagicMock
 
 import pytest
 
-import reachy_mini_conversation_app.personality as personality_mod
-from reachy_mini_conversation_app.config import config
-from reachy_mini_conversation_app.personality import delete_personality
-from reachy_mini_conversation_app.settings_store import (
+import reachy_mini_gpt_live.personality as personality_mod
+from reachy_mini_gpt_live.config import config
+from reachy_mini_gpt_live.personality import delete_personality
+from reachy_mini_gpt_live.settings_store import (
     AppSettings,
     read_settings,
     update_settings,
     apply_settings_to_runtime,
 )
-from reachy_mini_conversation_app.profile_toolsets import (
+from reachy_mini_gpt_live.profile_toolsets import (
     read_profile_tool_override,
     write_profile_tool_override,
 )
-from reachy_mini_conversation_app.personality_routes import (
+from reachy_mini_gpt_live.personality_routes import (
     RouteError,
     PersonalityOps,
     build_personality_ops,
@@ -141,7 +141,7 @@ def test_locked_mode_rejects_profile_creation_and_deletion(
 ) -> None:
     """Locked mode prevents profile creation and deletion."""
     monkeypatch.setattr(config, "INSTANCE_PATH", tmp_path)
-    monkeypatch.setattr("reachy_mini_conversation_app.personality_routes.LOCKED_PROFILE", "default")
+    monkeypatch.setattr("reachy_mini_gpt_live.personality_routes.LOCKED_PROFILE", "default")
     ops = _ops()
 
     with pytest.raises(RouteError) as save_error:

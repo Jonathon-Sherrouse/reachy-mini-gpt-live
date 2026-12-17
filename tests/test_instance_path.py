@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-import reachy_mini_conversation_app.config as config_mod
-from reachy_mini_conversation_app.config import INSTANCE_PATH_ENV, resolve_instance_path
+import reachy_mini_gpt_live.config as config_mod
+from reachy_mini_gpt_live.config import INSTANCE_PATH_ENV, resolve_instance_path
 
 
 @pytest.fixture(autouse=True)
@@ -32,7 +32,7 @@ def test_defaults_beside_the_daemon_config(tmp_path: Path, _config_home: Path) -
     """Without an override the data lives next to the daemon's own config."""
     resolved = resolve_instance_path(tmp_path / "site-packages")
 
-    assert resolved == _config_home / "reachy_mini" / "conversation_app"
+    assert resolved == _config_home / "reachy_mini" / "gpt_live"
     assert resolved.is_dir()
 
 

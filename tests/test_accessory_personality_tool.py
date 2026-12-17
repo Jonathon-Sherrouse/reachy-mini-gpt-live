@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-import reachy_mini_conversation_app.config as config_mod
-from reachy_mini_conversation_app.profile_store import write_profile
-from reachy_mini_conversation_app.profile_toolsets import write_profile_tool_override
-from reachy_mini_conversation_app.tools.core_tools import (
+import reachy_mini_gpt_live.config as config_mod
+from reachy_mini_gpt_live.profile_store import write_profile
+from reachy_mini_gpt_live.profile_toolsets import write_profile_tool_override
+from reachy_mini_gpt_live.tools.core_tools import (
     ACCESSORY_PERSONALITY_TOOL_NAME,
     _read_profile_tool_names,
     set_accessory_personality_tool_available,

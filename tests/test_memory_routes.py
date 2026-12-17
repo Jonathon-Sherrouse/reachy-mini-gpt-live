@@ -8,9 +8,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from reachy_mini.apps.jsonrpc_server import JsonRpcServer
-from reachy_mini_conversation_app.config import config
-from reachy_mini_conversation_app.memory import add_memory_fact, list_memory_facts, format_memory_for_prompt
-from reachy_mini_conversation_app.memory_routes import register_memory_methods
+from reachy_mini_gpt_live.config import config
+from reachy_mini_gpt_live.memory import add_memory_fact, list_memory_facts, format_memory_for_prompt
+from reachy_mini_gpt_live.memory_routes import register_memory_methods
 
 
 def _rpc_call(client: TestClient, method: str, params: dict[str, object] | None = None) -> dict[str, Any]:
