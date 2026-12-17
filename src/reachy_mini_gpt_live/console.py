@@ -302,6 +302,15 @@ class LocalStream:
 
     def _backend_connected(self) -> bool:
         """Return whether the active handler currently has a realtime connection."""
+        # A handler class that says how it is connected is asked: the GPT-Live
+        # handler keeps its socket elsewhere and never sets ``connection``.
+        # Looked up on the class so a mock handler does not invent one.
+        is_connected = getattr(type(self.handler), "_is_connected", None)
+        if callable(is_connected):
+            try:
+                return bool(is_connected(self.handler))
+            except Exception:
+                return False
         try:
             handler_state = vars(self.handler)
         except TypeError:

@@ -409,3 +409,38 @@ def test_resample_pcm16_changes_length_with_rate() -> None:
 
     assert resample_pcm16(audio, 48000, 16000).shape == (1600,)
     assert resample_pcm16(audio, 16000, 16000) is audio
+
+
+@pytest.mark.asyncio
+async def test_console_reports_the_live_session_as_a_connected_backend(
+    make_handler: Callable[[str], GPTLiveHandler],
+) -> None:
+    """conversation.status must say connected while a Live session is open: the phone waits for it."""
+    from reachy_mini_gpt_live.console import LocalStream
+
+    opened = asyncio.Event()
+    release = asyncio.Event()
+
+    async def behavior(live: ServerConnection, received: list[dict[str, Any]]) -> None:
+        await _start(live, received)
+        opened.set()
+        await release.wait()
+        await live.send(
+            json.dumps({"type": "session.closed", "event_id": "e1", "reason": "close_requested", "usage": {}})
+        )
+
+    async with _fake_live(behavior) as (url, _received):
+        handler = make_handler(url)
+        stream = LocalStream(handler, SimpleNamespace(media=SimpleNamespace(audio=None, backend=None)))
+        assert stream._backend_connected() is False
+
+        session = asyncio.create_task(handler._run_realtime_session())
+        try:
+            await asyncio.wait_for(opened.wait(), 5)
+            await asyncio.sleep(0.05)
+            assert stream._backend_connected() is True
+        finally:
+            # Let the fake server finish even when the check fails, or it hangs.
+            release.set()
+        await asyncio.wait_for(session, 5)
+        assert stream._backend_connected() is False
