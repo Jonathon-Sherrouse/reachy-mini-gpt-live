@@ -1831,3 +1831,23 @@ def test_finish_speaking_blocks_the_caller_until_the_handler_is_done() -> None:
         loop.call_soon_threadsafe(loop.stop)
         thread.join(timeout=2)
         loop.close()
+
+
+def test_status_reports_no_connection_without_an_openai_key(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The phone's "can talk" flag follows the OpenAI key, which GPT-Live needs."""
+    app = FastAPI()
+    robot = SimpleNamespace(media=SimpleNamespace(audio=None, backend=None))
+    stream = LocalStream(MagicMock(), robot, settings_app=app, instance_path=str(tmp_path))
+    stream._init_settings_ui_if_needed()
+
+    monkeypatch.setattr(config, "OPENAI_API_KEY", None)
+    data = _rpc_call(app, "conversation.status")["result"]
+    assert data["has_hf_connection"] is False
+    assert data["has_key"] is False
+
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "test-key-not-real")
+    data = _rpc_call(app, "conversation.status")["result"]
+    assert data["has_hf_connection"] is True

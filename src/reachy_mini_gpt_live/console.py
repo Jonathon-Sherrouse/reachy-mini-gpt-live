@@ -657,7 +657,9 @@ class LocalStream:
             hf_ws_url = get_hf_direct_ws_url()
             hf_direct_host, hf_direct_port = parse_hf_direct_target(hf_ws_url)
             hf_connection_selection = get_hf_connection_selection()
-            has_hf_connection = hf_connection_selection.has_target
+            # GPT-Live talks only once it has an OpenAI key. Clients read
+            # has_hf_connection as "can talk", so it reports the key too.
+            has_hf_connection = has_openai_api_key()
             backend_connection = self._backend_connection_status()
             return {
                 "backend": HF_BACKEND,
