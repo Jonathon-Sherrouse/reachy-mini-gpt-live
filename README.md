@@ -1,16 +1,66 @@
 ---
-title: Reachy Mini Conversation App
+title: Reachy Mini GPT-Live
 emoji: 🎤
 colorFrom: red
 colorTo: blue
 sdk: static
 pinned: false
-short_description: Talk with Reachy Mini!
+short_description: Talk with Reachy Mini through OpenAI GPT-Live
 suggested_storage: large
 tags:
  - reachy_mini
  - reachy_mini_python_app
 ---
+
+# Reachy Mini GPT-Live
+
+A fork of Pollen Robotics' [conversation app](https://github.com/pollen-robotics/reachy_mini_conversation_app)
+(v1.3.1) that talks through OpenAI's [GPT-Live](https://developers.openai.com/api/docs/guides/live) instead of
+Pollen's Hugging Face backend. Personalities, memory, tools, gestures, the settings UI and the sleep flow are the
+stock app's. It installs beside the stock app so the two can be compared on the same robot.
+
+## What differs from the stock app
+
+| | Stock app | This fork |
+| --- | --- | --- |
+| Voice model | Pollen's Hugging Face speech-to-speech server | OpenAI `gpt-live-1.1`, full duplex, over its Live WebSocket |
+| Robot tools | Called directly by the voice model | Delegated by GPT-Live to a Responses backend model (`gpt-6-luna` by default), whose function calls run on the robot |
+| Turn-taking | Server voice detection plus local barge-in | GPT-Live decides when to speak; local speech detection ducks playback and drops queued speech once the model yields |
+| Voices | Qwen3-TTS speakers | GPT-Live built-in voices; bundled personalities' Hugging Face voices map to similar ones |
+| Package, app name | `reachy_mini_conversation_app` | `reachy_mini_gpt_live` |
+| Settings and memory | `~/.config/reachy_mini/conversation_app` | `~/.config/reachy_mini/gpt_live` (separate memory and personalities) |
+| Idle sleep | After a day | After 10 minutes, because an open Live session bills by the minute |
+
+Changing the voice, personality or memory restarts the Live session: GPT-Live fixes the voice and instructions when a
+session starts. GPT-Live has no end-of-speech or user-turn events, so replies and user turns are delimited locally
+(`gpt_live.py`). The protocol layer is a plain WebSocket client, so the robot's shared `openai==2.28.0` pin, which
+the stock app needs, stays untouched.
+
+## Configure
+
+Put the key in the instance `.env` (`~/.config/reachy_mini/gpt_live/.env` on the robot), readable only by you:
+
+```bash
+OPENAI_API_KEY=sk-...
+# Optional: GPT_LIVE_MODEL=gpt-live-1.1, GPT_LIVE_BACKEND_MODEL=gpt-6-luna,
+# GPT_LIVE_MUTE_WHILE_SPEAKING=true if the robot hears itself, REACHY_MINI_APP_TIMEOUT_MINUTES=10
+```
+
+Without a key the app starts, shows "waiting for config", and does not connect.
+
+Cost: GPT-Live bills $0.05 per active minute and $0.02 per standby minute, plus the backend model's tokens
+(December 2026 pricing). Closing the app or letting Reachy fall asleep ends the session.
+
+## Keeping up with upstream
+
+```bash
+git fetch upstream --tags
+git rebase <new-upstream-tag>   # conflicts are usually the package rename and the voice list
+```
+
+---
+
+The upstream README follows; its install and backend instructions describe the stock app.
 
 # Reachy Mini conversation app
 

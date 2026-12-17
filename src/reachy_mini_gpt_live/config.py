@@ -87,6 +87,49 @@ HF_SPEECH_LANGUAGES: tuple[SpeechLanguage, ...] = (
     SpeechLanguage("ko", "Korean", "한국어", "🇰🇷"),
 )
 
+# GPT-Live built-in voices (``openai.types.live.BuiltInVoice``); the voice is fixed when a session starts.
+GPT_LIVE_VOICES: list[str] = [
+    "alloy",
+    "ash",
+    "ballad",
+    "beacon",
+    "bossa",
+    "cedar",
+    "cinder",
+    "coral",
+    "delta",
+    "echo",
+    "gleam",
+    "marin",
+    "meridian",
+    "quartz",
+    "ripple",
+    "sage",
+    "shida",
+    "shimmer",
+    "stone",
+    "tempo",
+    "verse",
+    "vesper",
+    "willow",
+]
+GPT_LIVE_DEFAULT_VOICE = "marin"
+# Bundled personalities name Hugging Face voices; each speaks with a GPT-Live voice of similar character.
+HF_VOICE_EQUIVALENTS: dict[str, str] = {
+    "aiden": "cedar",
+    "ryan": "ash",
+    "dylan": "verse",
+    "eric": "echo",
+    "ono_anna": "shimmer",
+    "serena": "coral",
+    "sohee": "sage",
+    "uncle_fu": "ballad",
+    "vivian": "marin",
+}
+GPT_LIVE_DEFAULT_URL = "wss://api.openai.com/v1/live/sessions"
+GPT_LIVE_DEFAULT_MODEL = "gpt-live-1.1"
+GPT_LIVE_DEFAULT_BACKEND_MODEL = "gpt-6-luna"
+
 HF_BACKEND = "huggingface"
 HF_REALTIME_CONNECTION_MODE_ENV = "HF_REALTIME_CONNECTION_MODE"
 HF_REALTIME_WS_URL_ENV = "HF_REALTIME_WS_URL"
@@ -178,7 +221,7 @@ def _env_gestures_level() -> str:
 
 
 APP_TIMEOUT_MINUTES_ENV = "REACHY_MINI_APP_TIMEOUT_MINUTES"
-DEFAULT_APP_TIMEOUT_MINUTES = 1440.0
+DEFAULT_APP_TIMEOUT_MINUTES = 10.0  # a GPT-Live session bills while it is open
 
 
 def resolve_app_timeout_minutes() -> float | None:
@@ -382,6 +425,11 @@ class Config:
     GESTURES_ENABLED = _env_flag("GESTURES_ENABLED", default=True)
     GESTURES_LEVEL = _env_gestures_level()
     HF_TOKEN = os.getenv("HF_TOKEN")  # Optional, falls back to hf auth login if not set
+    OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+    GPT_LIVE_URL = os.getenv("GPT_LIVE_URL") or GPT_LIVE_DEFAULT_URL
+    GPT_LIVE_MODEL = os.getenv("GPT_LIVE_MODEL") or GPT_LIVE_DEFAULT_MODEL
+    GPT_LIVE_BACKEND_MODEL = os.getenv("GPT_LIVE_BACKEND_MODEL") or GPT_LIVE_DEFAULT_BACKEND_MODEL
+    GPT_LIVE_MUTE_WHILE_SPEAKING = _env_flag("GPT_LIVE_MUTE_WHILE_SPEAKING", default=False)
 
     logger.debug(
         "HF mode: %s, HF session URL set: %s, HF direct URL set: %s",
@@ -494,6 +542,11 @@ def refresh_runtime_config_from_env() -> None:
         os.getenv(REALTIME_TRANSCRIPTION_LANGUAGE_ENV)
     )
     config.HF_TOKEN = os.getenv("HF_TOKEN")
+    config.OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+    config.GPT_LIVE_URL = os.getenv("GPT_LIVE_URL") or GPT_LIVE_DEFAULT_URL
+    config.GPT_LIVE_MODEL = os.getenv("GPT_LIVE_MODEL") or GPT_LIVE_DEFAULT_MODEL
+    config.GPT_LIVE_BACKEND_MODEL = os.getenv("GPT_LIVE_BACKEND_MODEL") or GPT_LIVE_DEFAULT_BACKEND_MODEL
+    config.GPT_LIVE_MUTE_WHILE_SPEAKING = _env_flag("GPT_LIVE_MUTE_WHILE_SPEAKING", default=False)
     config.REACHY_MINI_CUSTOM_PROFILE = LOCKED_PROFILE or os.getenv("REACHY_MINI_CUSTOM_PROFILE")
     config.MEMORY_ENABLED = _env_flag(MEMORY_ENABLED_ENV, default=True)
     config.CAMERA_ENABLED = _env_flag(CAMERA_ENABLED_ENV, default=True)
@@ -562,13 +615,13 @@ def resolve_instance_path(legacy: Path) -> Path:
 
 
 def get_available_voices() -> list[str]:
-    """Return the curated Hugging Face voice list."""
-    return list(HF_AVAILABLE_VOICES)
+    """Return the GPT-Live built-in voices."""
+    return list(GPT_LIVE_VOICES)
 
 
 def get_default_voice() -> str:
-    """Return the default Hugging Face voice."""
-    return HF_DEFAULTS.voice
+    """Return the default GPT-Live voice."""
+    return GPT_LIVE_DEFAULT_VOICE
 
 
 def get_hf_session_url() -> str | None:
@@ -599,6 +652,11 @@ def get_hf_connection_selection() -> HFConnectionSelection:
         session_url=session_url,
         direct_ws_url=direct_ws_url,
     )
+
+
+def has_openai_api_key() -> bool:
+    """Return whether an OpenAI API key is configured for GPT-Live."""
+    return bool((config.OPENAI_API_KEY or "").strip())
 
 
 def has_hf_realtime_target() -> bool:

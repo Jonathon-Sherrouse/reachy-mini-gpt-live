@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 
 from reachy_mini.io.jsonrpc import JsonRpcError
 import reachy_mini_gpt_live.console as console_mod
-from reachy_mini_gpt_live.config import HF_AVAILABLE_VOICES, config
+from reachy_mini_gpt_live.config import GPT_LIVE_VOICES, config
 from reachy_mini_gpt_live.console import LocalStream
 from reachy_mini_gpt_live.streaming import AdditionalOutputs
 from reachy_mini_gpt_live.rfid_routes import RfidController
@@ -41,7 +41,7 @@ def _serializable_voice(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def voice(self: LocalStream) -> str:
         value = original(self)
-        return value if isinstance(value, str) else "Dylan"
+        return value if isinstance(value, str) else "verse"
 
     monkeypatch.setattr(LocalStream, "get_current_voice", voice)
 
@@ -473,7 +473,7 @@ def test_backend_startup_failure_is_recorded_without_raising(
 
 def test_media_warmup_overlaps_audio_startup_config(monkeypatch: pytest.MonkeyPatch) -> None:
     """Audio configuration should run while the media pipelines warm up."""
-    monkeypatch.setattr("reachy_mini_gpt_live.console.has_hf_realtime_target", lambda: True)
+    monkeypatch.setattr("reachy_mini_gpt_live.console.has_openai_api_key", lambda: True)
 
     handler = MagicMock()
     handler.shutdown = AsyncMock()
@@ -511,7 +511,7 @@ def test_media_warmup_overlaps_audio_startup_config(monkeypatch: pytest.MonkeyPa
 
 def test_launch_reads_microphone_while_audio_is_configured(monkeypatch: pytest.MonkeyPatch) -> None:
     """The microphone is drained during audio configuration, so no backlog builds up before live input."""
-    monkeypatch.setattr(console_mod, "has_hf_realtime_target", lambda: True)
+    monkeypatch.setattr(console_mod, "has_openai_api_key", lambda: True)
     configuring = threading.Event()
     read_while_configuring = threading.Event()
 
@@ -642,7 +642,7 @@ async def test_startup_loop_rebuilds_handler_on_restart_request(monkeypatch: pyt
 async def test_personality_ops_return_hf_voices() -> None:
     """With no running loop, voices() falls back to the Hugging Face catalog."""
     ops = build_personality_ops(MagicMock(), lambda: None)
-    assert await ops.voices() == HF_AVAILABLE_VOICES
+    assert await ops.voices() == GPT_LIVE_VOICES
 
 
 def test_personality_ops_delete_builtin_is_not_deletable() -> None:
@@ -822,14 +822,14 @@ async def test_local_stream_change_voice_lasts_only_for_the_session(
     monkeypatch.setattr(config, "INSTANCE_PATH", tmp_path)
     monkeypatch.setattr(config, "REACHY_MINI_CUSTOM_PROFILE", "hype_bot")
     handler = MagicMock()
-    handler.change_voice = AsyncMock(return_value="Voice changed to Serena.")
-    handler.get_current_voice = MagicMock(return_value="Serena")
+    handler.change_voice = AsyncMock(return_value="Voice changed to coral.")
+    handler.get_current_voice = MagicMock(return_value="coral")
     stream = LocalStream(handler, MagicMock(), instance_path=str(tmp_path))
 
-    status = await stream.change_voice("Serena")
+    status = await stream.change_voice("coral")
 
-    assert status == "Voice changed to Serena."
-    handler.change_voice.assert_awaited_once_with("Serena")
+    assert status == "Voice changed to coral."
+    handler.change_voice.assert_awaited_once_with("coral")
     assert read_profile_voice_override("hype_bot", tmp_path) is None
     assert not stream._restart_requested.is_set()
 
@@ -843,15 +843,15 @@ async def test_local_stream_save_voice_gives_it_to_the_active_personality(
     monkeypatch.setattr(config, "INSTANCE_PATH", tmp_path)
     monkeypatch.setattr(config, "REACHY_MINI_CUSTOM_PROFILE", "hype_bot")
     handler = MagicMock()
-    handler.change_voice = AsyncMock(return_value="Voice changed to Serena.")
-    handler.get_current_voice = MagicMock(return_value="Serena")
+    handler.change_voice = AsyncMock(return_value="Voice changed to coral.")
+    handler.get_current_voice = MagicMock(return_value="coral")
     stream = LocalStream(handler, MagicMock(), instance_path=str(tmp_path))
 
-    status = await stream.save_voice("Serena")
+    status = await stream.save_voice("coral")
 
-    assert status == "Voice changed to Serena."
-    handler.change_voice.assert_awaited_once_with("Serena")
-    assert read_profile_voice_override("hype_bot", tmp_path) == "Serena"
+    assert status == "Voice changed to coral."
+    handler.change_voice.assert_awaited_once_with("coral")
+    assert read_profile_voice_override("hype_bot", tmp_path) == "coral"
     assert not stream._restart_requested.is_set()
 
 
@@ -864,13 +864,13 @@ async def test_local_stream_save_voice_gives_it_to_the_default_personality(
     monkeypatch.setattr(config, "INSTANCE_PATH", tmp_path)
     monkeypatch.setattr(config, "REACHY_MINI_CUSTOM_PROFILE", None)
     handler = MagicMock()
-    handler.change_voice = AsyncMock(return_value="Voice changed to Serena.")
-    handler.get_current_voice = MagicMock(return_value="Serena")
+    handler.change_voice = AsyncMock(return_value="Voice changed to coral.")
+    handler.get_current_voice = MagicMock(return_value="coral")
     stream = LocalStream(handler, MagicMock(), instance_path=str(tmp_path))
 
-    await stream.save_voice("Serena")
+    await stream.save_voice("coral")
 
-    assert read_profile_voice_override(None, tmp_path) == "Serena"
+    assert read_profile_voice_override(None, tmp_path) == "coral"
 
 
 def test_local_stream_persist_personality_stores_the_startup_profile(tmp_path) -> None:
@@ -916,14 +916,12 @@ def test_local_stream_persist_personality_clears_legacy_startup_env_overrides(tm
     assert applied_profiles == [None]
 
 
-def test_local_stream_launch_waits_for_missing_hf_target_without_starting_media(
+def test_local_stream_launch_waits_for_missing_openai_key_without_starting_media(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Startup should wait for settings input when the Hugging Face target is missing."""
-    monkeypatch.setattr(config, "HF_REALTIME_CONNECTION_MODE", "local")
-    monkeypatch.setattr(config, "HF_REALTIME_SESSION_URL", None)
-    monkeypatch.setattr(config, "HF_REALTIME_WS_URL", None)
+    """Startup should wait for configuration when the OpenAI key is missing."""
+    monkeypatch.setattr(config, "OPENAI_API_KEY", None)
 
     media = SimpleNamespace(
         start_recording=MagicMock(),
@@ -960,9 +958,9 @@ def test_seconds_since_activity_reads_handler() -> None:
 def test_get_current_voice_reads_the_live_handler() -> None:
     """The voice always comes from the handler that is speaking, rebuilt or not."""
     stream = _bare_stream()
-    stream.handler.get_current_voice = MagicMock(return_value="Serena")
+    stream.handler.get_current_voice = MagicMock(return_value="coral")
 
-    assert stream.get_current_voice() == "Serena"
+    assert stream.get_current_voice() == "coral"
 
 
 @pytest.mark.asyncio
@@ -973,7 +971,7 @@ async def test_change_voice_reports_handler_failure() -> None:
     robot = SimpleNamespace(media=SimpleNamespace(audio=None, backend=None))
     stream = LocalStream(handler, robot)
 
-    result = await stream.change_voice("Serena")
+    result = await stream.change_voice("coral")
 
     assert "Failed to change voice" in result
 

@@ -144,11 +144,11 @@ def test_explicit_default_profile_does_not_fall_back_to_itself(
     assert "Using default profile instructions" not in caplog.text
 
 
-def test_session_voice_defaults_to_hf_voice(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Session voice should fall back to the Hugging Face default voice."""
+def test_session_voice_defaults_to_gpt_live_voice(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Session voice should fall back to the GPT-Live default voice."""
     monkeypatch.setattr(config, "REACHY_MINI_CUSTOM_PROFILE", None)
 
-    assert prompts_mod.get_session_voice() == "Aiden"
+    assert prompts_mod.get_session_voice() == "marin"
 
 
 def test_session_greeting_prompt_loads_from_selected_profile(
@@ -215,7 +215,7 @@ def test_headless_profile_write_defaults_voice_at_call_time(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """New headless profiles should use the Hugging Face default voice."""
+    """New headless profiles should use the GPT-Live default voice."""
     monkeypatch.setattr(config, "INSTANCE_PATH", tmp_path)
 
     headless_mod.save_user_personality("runtime_voice_default", "test instructions")
@@ -224,7 +224,7 @@ def test_headless_profile_write_defaults_voice_at_call_time(
         "runtime_voice_default",
         tmp_path / "user_personalities" / "runtime_voice_default",
     )
-    assert profile.voice == "Aiden"
+    assert profile.voice == "marin"
 
 
 def test_headless_profile_write_uses_terminal_storage_without_instance(

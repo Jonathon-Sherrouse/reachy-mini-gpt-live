@@ -51,7 +51,7 @@ def start_import_warmup() -> threading.Thread:
                 import openai.resources.realtime  # noqa: F401
                 import websockets.asyncio.client  # noqa: F401
 
-                import reachy_mini_gpt_live.huggingface_realtime  # noqa: F401
+                import reachy_mini_gpt_live.gpt_live  # noqa: F401
             except Exception:
                 logging.getLogger(__name__).debug("Import warmup failed", exc_info=True)
 
@@ -122,11 +122,9 @@ def run(
     # Putting these dependencies here makes the dashboard faster to load when the conversation app is installed
     from reachy_mini_gpt_live.moves import MovementManager
     from reachy_mini_gpt_live.config import (
-        HF_LOCAL_CONNECTION_MODE,
         config,
         set_instance_path,
         set_custom_profile,
-        get_hf_connection_selection,
         resolve_app_timeout_minutes,
         refresh_runtime_config_from_env,
     )
@@ -134,7 +132,7 @@ def run(
     from reachy_mini_gpt_live.startup_settings import load_startup_settings_into_runtime
 
     logger = setup_logger(args.debug)
-    logger.info("Starting Reachy Mini Conversation App")
+    logger.info("Starting Reachy Mini GPT-Live")
     set_instance_path(instance_path)
 
     if instance_path is not None:
@@ -158,8 +156,7 @@ def run(
     load_settings_into_runtime(instance_path)
 
     logger.info(
-        "Configured Hugging Face realtime backend, connection mode: %s",
-        get_hf_connection_selection().mode,
+        "Configured GPT-Live: model %s, backend model %s", config.GPT_LIVE_MODEL, config.GPT_LIVE_BACKEND_MODEL
     )
 
     from reachy_mini_gpt_live.console import LocalStream
@@ -204,17 +201,10 @@ def run(
     )
 
     def build_handler() -> ConversationHandler:
-        """Build a Hugging Face realtime handler for the current runtime config."""
-        from reachy_mini_gpt_live.huggingface_realtime import HuggingFaceRealtimeHandler
+        """Build a GPT-Live handler for the current runtime config."""
+        from reachy_mini_gpt_live.gpt_live import GPTLiveHandler
 
-        hf_connection_selection = get_hf_connection_selection()
-        transport_label = (
-            "Hugging Face direct websocket"
-            if hf_connection_selection.mode == HF_LOCAL_CONNECTION_MODE and hf_connection_selection.has_target
-            else "Hugging Face session proxy"
-        )
-        logger.info("Using Hugging Face realtime handler (%s)", transport_label)
-        return HuggingFaceRealtimeHandler(deps, instance_path=instance_path)
+        return GPTLiveHandler(deps, instance_path=instance_path)
 
     # An accessory already on the head at launch names the personality to start as,
     # read before the first handler is built so it is not applied as a change later.

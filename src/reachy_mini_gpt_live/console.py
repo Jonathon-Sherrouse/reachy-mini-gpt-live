@@ -24,17 +24,16 @@ from reachy_mini_gpt_live.config import (
     HF_BACKEND,
     LOCKED_PROFILE,
     GESTURES_LEVELS,
-    HF_REALTIME_WS_URL_ENV,
     HF_LOCAL_CONNECTION_MODE,
     HF_DEPLOYED_CONNECTION_MODE,
     config,
     get_default_voice,
     get_hf_session_url,
+    has_openai_api_key,
     set_custom_profile,
     get_available_voices,
     get_hf_direct_ws_url,
     build_hf_direct_ws_url,
-    has_hf_realtime_target,
     parse_hf_direct_target,
     normalize_gestures_level,
     get_hf_connection_selection,
@@ -919,10 +918,8 @@ class LocalStream:
                     await self._sleep_or_restart_requested(self._backend_retry_delay)
                     continue
 
-            if not has_hf_realtime_target():
-                self._set_backend_connection_state(
-                    "waiting_for_config", f"{HF_REALTIME_WS_URL_ENV} is not configured."
-                )
+            if not has_openai_api_key():
+                self._set_backend_connection_state("waiting_for_config", "OPENAI_API_KEY is not configured.")
                 await self._sleep_or_restart_requested(0.5)
                 continue
 
@@ -979,19 +976,16 @@ class LocalStream:
         # (do this AFTER loading the instance .env so status endpoint sees the right value)
         self._init_settings_ui_if_needed()
 
-        # If the Hugging Face target is still missing -> wait until provided via the settings UI
-        if not has_hf_realtime_target():
-            self._set_backend_connection_state("waiting_for_config", f"{HF_REALTIME_WS_URL_ENV} is not configured.")
+        # Without an OpenAI key -> wait until one is provided
+        if not has_openai_api_key():
+            self._set_backend_connection_state("waiting_for_config", "OPENAI_API_KEY is not configured.")
             if self._settings_app is None:
-                logger.error(
-                    "%s not found. Set it in the app .env before starting the Hugging Face backend.",
-                    HF_REALTIME_WS_URL_ENV,
-                )
+                logger.error("OPENAI_API_KEY not found. Set it in the app .env before starting GPT-Live.")
                 return
-            logger.warning("%s not found. Open the app settings page to configure it.", HF_REALTIME_WS_URL_ENV)
-            # Poll until a target becomes available (set via the settings UI)
+            logger.warning("OPENAI_API_KEY not found. Add it to the app .env to start GPT-Live.")
+            # Poll until a key becomes available
             try:
-                while not self._stop_event.is_set() and not has_hf_realtime_target():
+                while not self._stop_event.is_set() and not has_openai_api_key():
                     time.sleep(0.2)
             except KeyboardInterrupt:
                 logger.info("Interrupted while waiting for Hugging Face configuration.")

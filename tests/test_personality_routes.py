@@ -64,13 +64,13 @@ def test_new_personality_inherits_packaged_default_tools(
     profile = read_profile_from_directory("guide", tmp_path / "user_personalities" / "guide")
     assert profile.instructions == "Be a concise guide."
     assert profile.greeting == "Hello there."
-    assert profile.voice == "Aiden"
+    assert profile.voice == "marin"
     assert profile.default_tools == read_packaged_default_profile().default_tools
     loaded = _rpc_call(_client(), "personalities.load", {"name": "user_personalities/guide"})["result"]
     assert {field: loaded[field] for field in ("instructions", "greeting", "voice")} == {
         "instructions": "Be a concise guide.",
         "greeting": "Hello there.",
-        "voice": "Aiden",
+        "voice": "marin",
     }
     assert loaded["enabled_tools"] == list(profile.default_tools)
 

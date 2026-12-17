@@ -778,7 +778,7 @@ class HuggingFaceRealtimeHandler(ConversationHandler):
 
     async def inject_nfc_write_result(self, success: bool, detail: str = "") -> None:
         """Have the model react to the tag write result; on success, pause dialogue until the switch."""
-        if not self.connection:
+        if not self._is_connected():
             logger.debug("inject_nfc_write_result: no active connection, skipping")
             return
         logger.info("inject_nfc_write_result: success=%s detail=%r", success, detail)

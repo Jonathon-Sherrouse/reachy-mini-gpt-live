@@ -399,7 +399,7 @@ def _messages(items: list[Any]) -> list[dict[str, Any]]:
 async def test_partial_transcription_appends_incremental_deltas(monkeypatch: Any) -> None:
     """Partial transcription deltas for one item should accumulate in arrival order."""
     monkeypatch.setattr(hf_mod, "get_session_instructions", lambda _instance_path=None: "test")
-    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "Aiden")
+    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "cedar")
     monkeypatch.setattr(hf_mod, "get_tool_specs", lambda: [])
 
     handler = HuggingFaceRealtimeHandler(ToolDependencies(reachy_mini=MagicMock(), movement_manager=MagicMock()))
@@ -423,7 +423,7 @@ async def test_partial_transcription_appends_incremental_deltas(monkeypatch: Any
 async def test_partial_transcription_resets_on_new_item_id(monkeypatch: Any) -> None:
     """A new item_id should drop fragments from the previous item."""
     monkeypatch.setattr(hf_mod, "get_session_instructions", lambda _instance_path=None: "test")
-    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "Aiden")
+    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "cedar")
     monkeypatch.setattr(hf_mod, "get_tool_specs", lambda: [])
 
     handler = HuggingFaceRealtimeHandler(ToolDependencies(reachy_mini=MagicMock(), movement_manager=MagicMock()))
@@ -467,7 +467,7 @@ async def test_emit_skips_idle_signal_while_response_active(monkeypatch: Any) ->
 async def test_parallel_tool_calls_trigger_single_response(monkeypatch: Any) -> None:
     """Parallel tool calls in one turn should yield one response, not one per completed tool."""
     monkeypatch.setattr(hf_mod, "get_session_instructions", lambda _instance_path=None: "test")
-    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "Aiden")
+    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "cedar")
     monkeypatch.setattr(hf_mod, "get_tool_specs", lambda: [])
 
     handler = HuggingFaceRealtimeHandler(ToolDependencies(reachy_mini=MagicMock(), movement_manager=MagicMock()))
@@ -497,7 +497,7 @@ async def test_parallel_tool_calls_trigger_single_response(monkeypatch: Any) -> 
 
 def test_handler_ignores_unsupported_hf_profile_voice(monkeypatch: Any) -> None:
     """Unsupported profile voices should not be sent to the Hugging Face backend."""
-    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "cedar")
+    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "not_a_voice")
 
     handler = HuggingFaceRealtimeHandler(ToolDependencies(reachy_mini=MagicMock(), movement_manager=MagicMock()))
 
@@ -508,11 +508,11 @@ def test_handler_ignores_unsupported_hf_profile_voice(monkeypatch: Any) -> None:
 
 def test_handler_normalizes_hf_voice_case(monkeypatch: Any) -> None:
     """Lowercase Hugging Face speaker names should resolve to the curated UI value."""
-    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "serena")
+    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "CORAL")
 
     handler = HuggingFaceRealtimeHandler(ToolDependencies(reachy_mini=MagicMock(), movement_manager=MagicMock()))
 
-    assert handler.get_current_voice() == "Serena"
+    assert handler.get_current_voice() == "coral"
 
 
 @pytest.mark.parametrize("raw_language", [None, "", " \t "])
@@ -735,7 +735,7 @@ async def test_build_realtime_client_deployed_resolves_hf_token(
 async def test_apply_personality_uses_selected_voice_for_lb_allocated_sessions(monkeypatch: Any) -> None:
     """Live personality updates should honor the selected Qwen CustomVoice speaker."""
     monkeypatch.setattr(hf_mod, "get_session_instructions", lambda _instance_path=None: "new instructions")
-    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "Serena")
+    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "coral")
     monkeypatch.setattr(config, "HF_REALTIME_SESSION_URL", "https://lb.example.test/session")
 
     captured_update: dict[str, Any] = {}
@@ -756,14 +756,14 @@ async def test_apply_personality_uses_selected_voice_for_lb_allocated_sessions(m
     assert "restarted realtime session" in result.lower()
     session = captured_update["session"]
     assert session["instructions"] == "new instructions"
-    assert session["audio"]["output"]["voice"] == "Serena"
+    assert session["audio"]["output"]["voice"] == "coral"
 
 
 @pytest.mark.asyncio
 async def test_apply_personality_rearms_the_greeting_for_the_new_personality(monkeypatch: Any) -> None:
     """An accessory swaps personality on a live handler, and the new one introduces itself."""
     monkeypatch.setattr(hf_mod, "get_session_instructions", lambda _instance_path=None: "new instructions")
-    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "Serena")
+    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "coral")
 
     handler = HuggingFaceRealtimeHandler(ToolDependencies(reachy_mini=MagicMock(), movement_manager=MagicMock()))
     monkeypatch.setattr(handler, "_restart_session", AsyncMock(return_value=None))
@@ -833,13 +833,13 @@ async def test_change_voice_updates_live_hf_session_without_restart(monkeypatch:
     restart = AsyncMock(return_value=None)
     monkeypatch.setattr(handler, "_restart_session", restart)
 
-    result = await handler.change_voice("Serena")
+    result = await handler.change_voice("coral")
 
-    assert result == "Voice changed to Serena."
-    assert handler.get_current_voice() == "Serena"
+    assert result == "Voice changed to coral."
+    assert handler.get_current_voice() == "coral"
     restart.assert_not_awaited()
     session = captured_update["session"]
-    assert session["audio"]["output"]["voice"] == "Serena"
+    assert session["audio"]["output"]["voice"] == "coral"
 
 
 @pytest.mark.asyncio
@@ -1283,14 +1283,14 @@ async def test_applying_a_personality_drops_the_manual_voice(monkeypatch: pytest
     """A voice picked from Settings must not follow you into the next personality."""
     handler = _plain_handler()
     monkeypatch.setattr(hf_mod, "get_session_instructions", lambda _instance_path=None: "test")
-    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "Serena")
+    monkeypatch.setattr(hf_mod, "get_session_voice", lambda default=HF_DEFAULT_VOICE: "coral")
     monkeypatch.setattr(hf_mod.core_tools, "initialize_tools", lambda **_kwargs: None)
-    handler._voice_override = "Dylan"
+    handler._voice_override = "verse"
 
     await handler.apply_personality("sorry_bro")
 
     assert handler._voice_override is None
-    assert handler.get_current_voice() == "Serena"
+    assert handler.get_current_voice() == "coral"
 
 
 @pytest.mark.asyncio
@@ -1302,14 +1302,14 @@ async def test_swapping_personality_and_back_restores_the_picked_voice(
     monkeypatch.setattr(config, "INSTANCE_PATH", tmp_path)
     monkeypatch.setattr(config, "REACHY_MINI_CUSTOM_PROFILE", "hype_bot")
     monkeypatch.setattr(hf_mod.core_tools, "initialize_tools", lambda **_kwargs: None)
-    write_profile_voice_override("hype_bot", "Serena", tmp_path)
+    write_profile_voice_override("hype_bot", "coral", tmp_path)
     handler = _plain_handler()
 
     await handler.apply_personality("captain_circuit")
-    assert handler.get_current_voice() == "Eric"
+    assert handler.get_current_voice() == HF_DEFAULT_VOICE  # the base handler does not translate bundled voices
 
     await handler.apply_personality("hype_bot")
-    assert handler.get_current_voice() == "Serena"
+    assert handler.get_current_voice() == "coral"
 
 
 @pytest.mark.asyncio
@@ -1321,12 +1321,12 @@ async def test_a_failed_personality_apply_keeps_the_manual_voice(monkeypatch: py
         raise RuntimeError("profile unreadable")
 
     monkeypatch.setattr(hf_mod, "get_session_instructions", _boom)
-    handler._voice_override = "Dylan"
+    handler._voice_override = "verse"
 
     status = await handler.apply_personality("sorry_bro")
 
     assert "Failed to apply personality" in status
-    assert handler._voice_override == "Dylan"
+    assert handler._voice_override == "verse"
 
 
 @pytest.mark.asyncio
