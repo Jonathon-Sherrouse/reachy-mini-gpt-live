@@ -7,8 +7,10 @@ model hands a task to a backend model, whose function calls arrive here
 inside ``response.event`` envelopes and are answered with
 ``response.item.create`` plus ``response.create``.
 
-The protocol has no end-of-speech or user-turn events, so replies and user
-turns are delimited locally by gaps in the audio and transcript streams.
+The protocol has no end-of-speech or user-turn events. Output audio streams
+continuously at real time, with exact digital silence between replies, so a
+reply is delimited by a run of silent chunks and a user turn by a pause in
+the input transcript.
 """
 
 import json
@@ -39,11 +41,11 @@ logger = logging.getLogger(__name__)
 
 LiveEvent = dict[str, Any]
 
-# A reply is over once its audio has stopped arriving for this long and has played out.
+# A reply is over after this much digital silence, once it has played out. Pauses inside speech are not silent.
 REPLY_GAP_S: Final[float] = 0.6
 # A user turn is over once its transcript has stopped growing for this long, or when a reply starts.
 USER_TURN_GAP_S: Final[float] = 1.2
-# Someone talking over queued speech after the model stopped streaming means it yielded: the queue is stale.
+# Someone talking over queued speech after the model fell silent means it yielded: the queue is stale.
 YIELD_GAP_S: Final[float] = 0.35
 _WATCH_INTERVAL_S: Final[float] = 0.1
 _SESSION_START_TIMEOUT_S: Final[float] = 15.0
@@ -135,6 +137,7 @@ class GPTLiveHandler(HuggingFaceRealtimeHandler):
         # Delegations whose backend response finished with function calls and waits for their results.
         self._awaiting_results: set[str] = set()
         self._background_sends: set[asyncio.Task[bool]] = set()
+        self._stopping = False
 
     # ── Session lifecycle ────────────────────────────────────────────────────
 
@@ -161,11 +164,14 @@ class GPTLiveHandler(HuggingFaceRealtimeHandler):
             await asyncio.to_thread(prepare_gesture_session)
 
         self._session_restart_requested = False
+        self._stopping = False
         attempt = 1
         while True:
             try:
                 await self._run_realtime_session()
             except ConnectionClosedError as exc:
+                if self._stopping:
+                    return
                 if not self._session_restart_requested:
                     logger.warning(
                         "GPT-Live closed unexpectedly (attempt %d/%d): %s", attempt, _MAX_CONNECT_ATTEMPTS, exc
@@ -240,6 +246,10 @@ class GPTLiveHandler(HuggingFaceRealtimeHandler):
             try:
                 async for message in live:
                     await self._handle_event(json.loads(message))
+            except ConnectionClosedError:
+                if self._closed_reason is None:
+                    raise
+                logger.debug("GPT-Live dropped the socket after closing the session")
             finally:
                 self._live = None
                 self._watcher.cancel()
@@ -322,6 +332,7 @@ class GPTLiveHandler(HuggingFaceRealtimeHandler):
 
     async def shutdown(self) -> None:
         """Close the Live session and stop the handler."""
+        self._stopping = True
         self._session_restart_requested = False
         await self._close_live()
         await super().shutdown()
@@ -359,10 +370,13 @@ class GPTLiveHandler(HuggingFaceRealtimeHandler):
         if pcm.size == 0:
             return
         now = time.monotonic()
-        self._last_output_at = now
-        if not self._replying:
-            self._begin_reply()
-        self._mark_activity("assistant_audio_delta")
+        if pcm.any():
+            self._last_output_at = now
+            if not self._replying:
+                self._begin_reply()
+            self._mark_activity("assistant_audio_delta")
+        elif not self._replying or now - self._last_output_at >= REPLY_GAP_S:
+            return  # the silence streamed between replies is not played
         if self._nfc_transition:
             if self._nfc_speech_start_time is None:
                 self._nfc_speech_start_time = asyncio.get_running_loop().time()

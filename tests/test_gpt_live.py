@@ -84,8 +84,10 @@ def _messages(items: list[Any]) -> list[dict[str, Any]]:
     return [item.args[0] for item in items if isinstance(item, AdditionalOutputs)]
 
 
-def _pcm_b64(samples: int) -> str:
-    return base64.b64encode(np.zeros(samples, dtype=np.int16).tobytes()).decode("ascii")
+def _pcm_b64(samples: int, *, silent: bool = False) -> str:
+    """Encode speech-like (nonzero) or digitally silent PCM, as GPT-Live streams both."""
+    pcm = np.zeros(samples, dtype=np.int16) if silent else np.full(samples, 300, dtype=np.int16)
+    return base64.b64encode(pcm.tobytes()).decode("ascii")
 
 
 @pytest.mark.asyncio
@@ -170,6 +172,26 @@ async def test_refused_session_raises_with_server_message(make_handler: Callable
         handler = make_handler(url)
         with pytest.raises(RuntimeError, match="invalid_api_key"):
             await asyncio.wait_for(handler._run_realtime_session(), 5)
+
+
+@pytest.mark.asyncio
+async def test_socket_dropped_after_session_closed_is_a_normal_end(
+    make_handler: Callable[[str], GPTLiveHandler],
+) -> None:
+    """GPT-Live may drop the socket without a close frame after session.closed; that is not a crash to retry."""
+
+    async def behavior(live: ServerConnection, received: list[dict[str, Any]]) -> None:
+        await _start(live, received)
+        await live.send(
+            json.dumps({"type": "session.closed", "event_id": "e1", "reason": "close_requested", "usage": {}})
+        )
+        live.transport.abort()
+
+    async with _fake_live(behavior) as (url, _received):
+        handler = make_handler(url)
+        await asyncio.wait_for(handler._run_realtime_session(), 5)
+
+    assert not handler._session_restart_requested
 
 
 @pytest.mark.asyncio
@@ -301,7 +323,7 @@ async def test_microphone_say_and_events_reach_the_session(make_handler: Callabl
 async def test_reply_and_user_turn_are_delimited_by_the_audio_stream(
     make_handler: Callable[[str], GPTLiveHandler], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The reply's first audio closes the user's turn; the reply ends once its audio stops and has played."""
+    """The reply's first speech closes the user's turn; the reply ends after streamed silence, once played."""
     monkeypatch.setattr(gpt_mod, "REPLY_GAP_S", 0.05)
     handler = make_handler("ws://unused")
     movement = handler.deps.movement_manager
@@ -315,7 +337,14 @@ async def test_reply_and_user_turn_are_delimited_by_the_audio_stream(
 
         frames = _drain(handler)
         handler.playback_pending_frames = 0  # the speaker played them
-        await asyncio.sleep(0.3)
+        # GPT-Live keeps streaming: silence between replies is neither played nor keeps the reply open.
+        for _ in range(4):
+            await handler._handle_event({"type": "session.output_audio.delta", "delta": _pcm_b64(1600, silent=True)})
+            await asyncio.sleep(0.05)
+        handler.playback_pending_frames = 0
+        await asyncio.sleep(0.2)
+        for _ in range(3):
+            await handler._handle_event({"type": "session.output_audio.delta", "delta": _pcm_b64(1600, silent=True)})
     finally:
         watcher.cancel()
 
@@ -324,7 +353,9 @@ async def test_reply_and_user_turn_are_delimited_by_the_audio_stream(
     ]
     audio = [item for item in frames if isinstance(item, tuple)]
     assert len(audio) == 1 and audio[0][0] == 16000 and audio[0][1].shape == (1, 1600)
-    assert _messages(_drain(handler)) == [{"role": "assistant", "content": "Good morning."}]
+    after_reply = _drain(handler)
+    assert _messages(after_reply) == [{"role": "assistant", "content": "Good morning."}]
+    assert len([item for item in after_reply if isinstance(item, tuple)]) <= 1  # only silence inside the gap
     assert movement.set_speaking.call_args_list == [call(True), call(False)]
     assert handler._response_done_event.is_set()
 
